@@ -18,7 +18,7 @@
 /* Identite                                                                  */
 /* ------------------------------------------------------------------------ */
 #define FW_NAME                 "diffdrive_pico_firmware"
-#define FW_VERSION              "2.1.1"
+#define FW_VERSION              "2.2.0"
 /* Version du protocole serie. Incrementee a chaque changement incompatible
  * des commandes ou de la trame S ; renvoyee par la commande 'i'.           */
 #define PROTO_VERSION           2
