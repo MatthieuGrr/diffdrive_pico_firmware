@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""ligne.py dist_m vitesse_ticks_s [nb_segments] : ligne droite aux compteurs, gardee au lidar.
-(base : mesure.py) 'v l r:duree' ... : scan lidar avant, mouvement en vitesse (consigne
-renvoyee a 20 Hz), arret, scan apres. Sort : ticks parcourus, angle gyro integre,
-deplacement et rotation lidar (ICP). JSON dans /tmp/ligne_%+.1f_%d.json' % (DIST, V) + '."""
+"""ligne.py dist_m vitesse_ticks_s [nb_segments] : ligne droite en stop-and-go.
+Le robot parcourt dist_m en nb_segments (4 par defaut) a vitesse_ticks_s, s'arrete
+entre chaque segment pour un scan statique, et chaine les ICP entre arrets.
+Sortie (JSON sur stdout) : distance et cap aux compteurs, au lidar (ICP) et au
+gyro. Garde : couloir +-0,22 m, arret a 0,6 m d'un obstacle."""
 import sys, time, math, json, glob, threading
 import numpy as np, serial, rclpy
 from sensor_msgs.msg import LaserScan

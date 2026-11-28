@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""ligne.py dist_m vitesse_ticks_s [rampe_s] : ligne droite aux compteurs, gardee au lidar.
-(base : mesure.py) 'v l r:duree' ... : scan lidar avant, mouvement en vitesse (consigne
-renvoyee a 20 Hz), arret, scan apres. Sort : ticks parcourus, angle gyro integre,
-deplacement et rotation lidar (ICP). JSON dans /tmp/ligne_%+.1f_%d.json' % (DIST, V) + '."""
+"""vmax.py dist_m [duty] : echelon en boucle ouverte a duty (1000 par defaut)
+sur dist_m (signe = sens), puis freinage. Sortie (JSON sur stdout, trames dans
+/tmp/vmax_<dist>_<duty>.json) : vitesse etablie, temps de montee, acceleration
+max, freinage, courant, tension, et deplacement au lidar (ICP) contre compteurs,
+qui revele le patinage. Garde : couloir +-0,22 m, arret a 0,9 m d'un obstacle."""
 import sys, time, math, json, glob, threading
 import numpy as np, serial, rclpy
 from sensor_msgs.msg import LaserScan

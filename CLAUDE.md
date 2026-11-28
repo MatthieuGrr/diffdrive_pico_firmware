@@ -44,9 +44,11 @@ Tout en 3.3V. Le GPIO du RP2350 n'est pas tolérant 5V. Schéma : docs/cablage.p
   PROTO_VERSION, docs/PROTOCOLE.md et les bancs d'essai. Ne jamais
   renuméroter un bit de flags existant ; ajouter des champs en fin de trame.
 
-## À mesurer (v2)
-Counts par tour de roue, pleine échelle en ticks/s (→ PID_KFF), sens des
-moteurs et des encodeurs, gains PID, courant réel (→ seuils OC).
+## Mesuré (28/11/2026)
+Counts par tour (3254), sens des moteurs et des encodeurs, anticipation par
+roue, gains PID au sol, dimensions du robot : voir les commentaires de
+config.h et docs/PROTOCOLE.md (constantes du robot). Reste à mesurer :
+courant réel en roulage prolongé (→ seuils OC, encore les valeurs de départ).
 
 ## Développement
 Pas de sonde SWD. Flash en BOOTSEL, debug par LOG() sur UART0 avec un

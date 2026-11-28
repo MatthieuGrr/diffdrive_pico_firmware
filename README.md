@@ -25,10 +25,14 @@ de roues ou de réducteur sans reflasher.
 | horodatage, compteurs cumulés, IMU brute, tension / courant | conversion SI, fusion |
 | coupure sur perte du lien, surintensité, sous-tension | limitation de vitesse et d'accélération |
 
-Le firmware **n'applique aucune limitation** de vitesse, d'accélération ou de
-rapport cyclique : il exécute la consigne telle quelle. Ses seules sécurités
-sont celles que l'hôte ne peut pas garantir lui-même : le chien de garde de
-300 ms, et les coupures sur surintensité et sous-tension de la batterie.
+Le firmware **n'applique aucune limitation** de vitesse ni d'accélération : il
+exécute la consigne telle quelle. Une seule exception, électrique et non
+cinématique : le **courant d'appel** est borné (`ILIM_DUTY_DELTA`, voir
+`include/ilim.h`). Le rapport cyclique appliqué reste à ±500 points de celui
+qui équilibre la f.c.é.m. estimée, ce qui évite les pointes de courant à
+l'inversion et au démarrage. Ses autres sécurités sont celles que l'hôte ne
+peut pas garantir lui-même : le chien de garde de 300 ms, l'arrêt d'urgence,
+et les coupures sur surintensité et sous-tension de la batterie.
 
 ## Matériel
 
@@ -45,10 +49,11 @@ sont celles que l'hôte ne peut pas garantir lui-même : le chien de garde de
 Le magnétomètre est volontairement coupé : sur une base à moteurs à courant
 continu il ne mesure guère que le champ des moteurs.
 
-**Counts par tour de roue : à mesurer** (`t 1`, 10 tours de roue à la main).
-Attendu : 16 PPR × 4 (quadrature) × rapport du réducteur. Pour mémoire, la v1
-(GA25-370) donnait 1496, et le rapport réel s'était révélé différent de
-l'annonce : ne pas se fier au chiffre du vendeur.
+**Counts par tour de roue : 3254**, mesuré au banc (10 tours : 32 511 et
+32 558 ; théorique 16 × 4 × 50,9 ≈ 3258). Pour mémoire, la v1 (GA25-370)
+donnait 1496. Les dimensions mesurées du robot (diamètres de roue par roue,
+entraxe, orientation de l'IMU) sont dans
+[`docs/PROTOCOLE.md`](docs/PROTOCOLE.md#8-constantes-physiques-de-la-base).
 
 Le MDD10A **n'a pas de roue libre** : PWM à zéro = moteur court-circuité, donc
 freiné. Duty nul, commande `s` et toutes les coupures de sécurité freinent les
@@ -247,13 +252,17 @@ Tout se règle dans [`config.h`](include/config.h). Les entrées qui comptent :
 
 | Constante | Défaut | Rôle |
 |---|---|---|
-| `MOT_L_INVERT` / `MOT_R_INVERT` | 0 / 1 | sens des moteurs, **à vérifier** avec `t 3` |
-| `ENC_L_INVERT` / `ENC_R_INVERT` | 0 / 1 | signe des compteurs, **à vérifier** avec `t 1` et `t 3` |
+| `MOT_L_INVERT` / `MOT_R_INVERT` | 0 / 0 | sens des moteurs, vérifiés au banc (duty + = avant) |
+| `ENC_L_INVERT` / `ENC_R_INVERT` | 0 / 1 | signe des compteurs, vérifiés au banc (avant = compteur +) |
 | `PWM_FREQ_HZ` | 20000 | maximum du MDD10A, 7500 pas à 150 MHz |
 | `CONTROL_HZ` | 50 | boucle PID, sur timer matériel |
 | `CMD_TIMEOUT_US` | 300000 | chien de garde logiciel |
-| `PID_KP/KI/KD_DEFAULT` | 0.087 / 0.40 / 0.0 | **provisoires** (gains v1 divisés par deux), à remesurer |
-| `PID_KFF` | 0.0 | anticipation, désactivée jusqu'à la mesure de la pleine échelle : `DUTY_MAX ÷ (ticks/s à duty 1000)` |
+| `PID_KP/KI/KD_DEFAULT` | 0.30 / 2.0 / 0.0 | réglés au sol (carrelage, robot à son poids), dépassement ≤ 3,3 %, établi en ≤ 0,2 s |
+| `PID_KFF_L` / `PID_KFF_R` | 0.1575 / 0.1530 | anticipation par roue, 1 / gain identifié en boucle ouverte au sol |
+| `PID_FF_OFFSET_L` / `_R` | 23 / 29 | anticipation du frottement sec, un peu sous la zone morte de chaque roue |
+| `PID_REF_TAU_S` | 0.06 | modèle de référence : le PI corrige l'écart à la réponse attendue, pas à la consigne brute |
+| `ILIM_DUTY_DELTA` | 500 | limitation du courant d'appel (voir plus haut) |
+| `ESTOP_ENABLE` | 1 | surveillance de l'arrêt d'urgence ; 0 pour un banc sans bouton |
 | `OC_TRIP_MA` / `OC_SUSTAINED_MA` | 7500 / 5000 | surintensité instantanée (matérielle) / soutenue |
 | `UV_TRIP_MV` / `UV_CLEAR_MV` | 15000 / 16000 | sous-tension et hystérésis, batterie 5S |
 | `INA_REQUIRED` | 0 | 1 = moteurs interdits si l'INA226 ne répond pas |
@@ -290,6 +299,11 @@ seuls les accès matériel sont bouchonnés (`test/stubs/`).
 
 ## Réglage automatique du PID
 
+Les gains livrés dans `config.h` ont été réglés sur Alidade le 28/11/2026 ;
+le détail des mesures est en commentaire au-dessus des constantes. Ce qui
+suit sert à les refaire sur un autre robot ou après un changement de
+motorisation, de charge ou de revêtement.
+
 ```bash
 python3 tools/tune_pid.py        # robot AU SOL, espace dégagé, ~4 min
 ```
@@ -325,6 +339,28 @@ L'outil se valide sans robot, sur un firmware simulé à paramètres connus :
 ```bash
 python3 test/dryrun_tune.py      # ~2 min
 ```
+
+## Outils de mesure au sol (Alidade)
+
+Scripts utilisés pour caractériser Alidade le 28/11/2026. Ils parlent au Pico
+directement (pas de pile ROS dans la boucle), mais **lisent le LiDAR sur le
+topic ROS 2 `/scan`** (nœud `sllidar_ros2` lancé à part) : il sert de garde
+d'obstacle et de référence de mesure (ICP entre scans). Les constantes du
+robot (m/tick, entraxe, position du LiDAR) sont en tête de chaque script.
+Résultats dans [`docs/PROTOCOLE.md`](docs/PROTOCOLE.md#8-constantes-physiques-de-la-base).
+
+| Script | Mesure |
+|---|---|
+| `tools/ffid.py` | gain et zone morte de chaque roue, par sens, en boucle ouverte (→ `PID_KFF_*`, `PID_FF_OFFSET_*`) |
+| `tools/evalpid.py kp ki [sp…]` | échelons aller-retour en boucle fermée : dépassement, montée, établissement, excursion de cap |
+| `tools/ligne.py dist v [n]` | ligne droite en n segments recalés au LiDAR : dérive de cap réelle contre compteurs (→ écart de diamètre) |
+| `tools/umb.py` + `tools/umbfit.py` | UMBmark (carrés de 1 m dans les deux sens) et ajustement diamètres / entraxe / calage du LiDAR ; `umbfit.py` demande `scipy` |
+| `tools/vmax.py dist duty` | vitesse max, accélération, patinage et freinage à commande fixe |
+| `tools/plancher.py` | plus petite consigne suivie, régularité à basse vitesse |
+
+Garde : arrêt si un obstacle entre dans le couloir du robot (±0,22 m) en deçà
+d'une marge propre à chaque script. Elle ne remplace pas une surveillance
+humaine.
 
 ## Première mise sous tension
 
