@@ -200,8 +200,8 @@
  * MODELE IDENTIFIE (tools/tune_pid.py, au sol) : gain 6,41 (G) et 6,53 (D)
  * ticks/s par point de duty, constante de temps 41-47 ms, zone morte
  * extrapolee 28-29 points (decollage a 40-60).
- *  KFF       : 1 / gain moyen = 0,155.
- *  FF_OFFSET : 25, un peu sous la zone morte de roulage.
+ *  KFF       : 1 / gain, PAR ROUE (voir ci-dessous). 0,155 = valeur moyenne.
+ *  FF_OFFSET : un peu sous la zone morte de roulage, PAR ROUE.
  *  REF_TAU   : 60 ms, la reponse mesuree de la chaine moteur + filtre de
  *              vitesse (montee 10-90 % de 0,10 a 0,14 s en anticipation seule).
  *  KP / KI   : 0,3 / 2,0. Mesure : depassement <= 3,3 % et etablissement a
@@ -217,8 +217,27 @@
 
 /* Anticipation (voir ci-dessus). Hors protocole : la commande 'k' ne regle
  * que kp/ki/kd. */
-#define PID_KFF                 0.155f
+#define PID_KFF                 0.155f      /* moyenne, bancs d'essai hote */
 #define PID_FF_OFFSET           25.0f
+
+/* Anticipation PAR ROUE. Identifiee en boucle ouverte au sol le 28/11/2026
+ * (tools ffid.py, 18,3 V, duty 130 a 500, quatre passes, deux sens, dont
+ * deux avec pre-roulage pour que la roulette soit deja trainante : sans
+ * effet mesurable sur le regime etabli) :
+ *   gauche : K 6,27-6,48 ticks/s/pt, moyenne 6,35 ; zone morte 23-29 (26)
+ *   droite : K 6,45-6,61 ticks/s/pt, moyenne 6,54 ; zone morte 26-35 (32)
+ * La droite est 3 % plus rapide a duty egal. Ecart entre sens : 1,7 % a
+ * gauche (plus lente en avant, repetable), 0,6 % a droite ; laisse au PI.
+ * Effet en boucle fermee (evalpid, echelons +-500/1500/3000) : aucun gain
+ * mesurable, le PI rattrapait deja l'ecart. Excursion de cap aux codeurs
+ * <= 0,1 deg par echelon avant comme apres, 0,2 deg a l'inversion
+ * +3000 -> -3000 (retournement de la roulette). Valeurs gardees parce
+ * qu'elles collent au modele mesure : l'anticipation seule (I nul) laisse
+ * maintenant les deux roues a la meme vitesse au lieu de 3 % d'ecart. */
+#define PID_KFF_L               0.1575f
+#define PID_KFF_R               0.1530f
+#define PID_FF_OFFSET_L         23.0f
+#define PID_FF_OFFSET_R         29.0f
 #define PID_REF_TAU_S           0.06f
 
 /* ------------------------------------------------------------------------ */

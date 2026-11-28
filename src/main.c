@@ -206,9 +206,12 @@ static void banner(void)
     LOG(" inversions moteur  : G=%d D=%d", MOT_L_INVERT, MOT_R_INVERT);
     LOG(" inversions encodeur: G=%d D=%d", ENC_L_INVERT, ENC_R_INVERT);
     LOG(" boucle de controle : %u Hz", CONTROL_HZ);
-    LOG(" PID par defaut     : kp=%.4f ki=%.4f kd=%.4f kff=%.4f",
+    LOG(" PID par defaut     : kp=%.4f ki=%.4f kd=%.4f",
         (double)PID_KP_DEFAULT, (double)PID_KI_DEFAULT,
-        (double)PID_KD_DEFAULT, (double)PID_KFF);
+        (double)PID_KD_DEFAULT);
+    LOG(" anticipation       : G kff=%.4f off=%.1f | D kff=%.4f off=%.1f",
+        (double)PID_KFF_L, (double)PID_FF_OFFSET_L,
+        (double)PID_KFF_R, (double)PID_FF_OFFSET_R);
     LOG(" chien de garde     : %lu ms sans commande => PWM a zero",
         (unsigned long)(CMD_TIMEOUT_US / 1000u));
     LOG(" chien de garde HW  : %s",
@@ -374,11 +377,13 @@ int main(void)
     motors_init();
     motors_stop_all();
 
+    static const float kff[2] = { PID_KFF_L, PID_KFF_R };
+    static const float ffo[2] = { PID_FF_OFFSET_L, PID_FF_OFFSET_R };
     for (int i = 0; i < 2; i++) {
         pid_init(&g_robot.pid[i],
-                 PID_KP_DEFAULT, PID_KI_DEFAULT, PID_KD_DEFAULT, PID_KFF,
+                 PID_KP_DEFAULT, PID_KI_DEFAULT, PID_KD_DEFAULT, kff[i],
                  -(float)DUTY_MAX, (float)DUTY_MAX);
-        pid_set_ff_offset(&g_robot.pid[i], PID_FF_OFFSET);
+        pid_set_ff_offset(&g_robot.pid[i], ffo[i]);
         pid_set_ref_alpha(&g_robot.pid[i], PID_REF_TAU_S > 0.0f
                           ? 1.0f - expf(-1.0f / ((float)CONTROL_HZ * PID_REF_TAU_S))
                           : 0.0f);
