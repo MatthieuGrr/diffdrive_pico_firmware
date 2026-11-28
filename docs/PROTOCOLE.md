@@ -237,16 +237,15 @@ main tant que la batterie est branchée.
 
 ## 8. Constantes physiques de la base
 
-À utiliser pour convertir ticks ↔ mètres. **Valeurs à compléter après
-mesure** sur le robot livré.
+À utiliser pour convertir ticks ↔ mètres. Valeurs mesurées sur le robot le 28/11/2026, sauf mention contraire.
 
 | Constante | Valeur | Remarque |
 |---|---|---|
 | Counts par tour de roue (`N`) | **3254** | mesuré au banc (10 tours : 32511 / 32558) ; théorique 64 × 50,9 ≈ 3258 |
-| Diamètre de roue (`D`) | **0,100 m** | nominal, à affiner par un roulage mesuré |
-| Entraxe (`L`) | *à mesurer* | distance entre les points de contact des deux roues |
+| Diamètre de roue (`D`) | **0,0991 m** | effectif au sol, carrelage, le 28/11 : 4469 ticks pour 0,428 m mesurés au lidar (avant et arrière), soit 9,57·10⁻⁵ m/tick ; nominal 0,100 m |
+| Entraxe (`L`) | **0,314 m** | distance entre les points de contact des deux roues. Mesuré au mètre (0,314) et en rotation sur place au lidar, le 28/11 : 0,314 à 0,315 m à 400, 800 et 1600 ticks/s, dans les deux sens |
 | Vitesse maximale | **≈ 6500 ticks/s** | roues en l'air, duty 1000, batterie à 19,6 V : ≈ 2 tr/s, ≈ 0,63 m/s ; moins au sol |
-| Orientation de l'IMU | *à préciser* | axes x/y/z du BNO055 par rapport au robot |
+| Orientation de l'IMU | **z vers le bas** | à plat, `az` ≈ −986 mg ; `gz` est donc de signe opposé à ω (positif à gauche). Échelle de `gz` : +3 % par rapport au lidar (131,6° lus pour 127,7° réels), le 28/11. Axes x/y non vérifiés |
 
 Conversions :
 
