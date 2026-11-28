@@ -44,6 +44,7 @@
 #include "ina226.h"
 #include "safety.h"
 #include "pid.h"
+#include <math.h>
 #include "ilim.h"
 #include "protocol.h"
 #include "testmodes.h"
@@ -377,6 +378,10 @@ int main(void)
         pid_init(&g_robot.pid[i],
                  PID_KP_DEFAULT, PID_KI_DEFAULT, PID_KD_DEFAULT, PID_KFF,
                  -(float)DUTY_MAX, (float)DUTY_MAX);
+        pid_set_ff_offset(&g_robot.pid[i], PID_FF_OFFSET);
+        pid_set_ref_alpha(&g_robot.pid[i], PID_REF_TAU_S > 0.0f
+                          ? 1.0f - expf(-1.0f / ((float)CONTROL_HZ * PID_REF_TAU_S))
+                          : 0.0f);
     }
 
     encoders_init();

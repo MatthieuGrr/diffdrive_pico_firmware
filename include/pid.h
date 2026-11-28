@@ -18,6 +18,12 @@
 
 typedef struct {
     float kp, ki, kd, kff;
+    float ff_offset;    /* anticipation de frottement sec : +/- ff_offset des que consigne != 0 */
+    /* Modele de reference (correcteur a deux degres de liberte). L'anticipation
+     * agit sur la consigne brute ; la boucle PI corrige l'ecart a la reponse
+     * ATTENDUE, consigne filtree au premier ordre. 0 = desactive. */
+    float ref_alpha;
+    float ref;
     float out_min, out_max;
 
     float integ;        /* somme des err*dt, en ticks (avant multiplication) */
@@ -33,6 +39,9 @@ typedef struct {
 void  pid_init(pid_t *p, float kp, float ki, float kd, float kff,
                float out_min, float out_max);
 void  pid_set_gains(pid_t *p, float kp, float ki, float kd);
+void  pid_set_ff_offset(pid_t *p, float off);
+/* alpha = 1 - exp(-dt/tau) du modele de reference, 0 pour le desactiver. */
+void  pid_set_ref_alpha(pid_t *p, float alpha);
 void  pid_reset(pid_t *p);
 float pid_update(pid_t *p, float setpoint, float measurement, float dt_s);
 

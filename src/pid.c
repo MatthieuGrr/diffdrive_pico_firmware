@@ -7,6 +7,8 @@ void pid_init(pid_t *p, float kp, float ki, float kd, float kff,
     p->ki = ki;
     p->kd = kd;
     p->kff = kff;
+    p->ff_offset = 0.0f;
+    p->ref_alpha = 0.0f;
     p->out_min = out_min;
     p->out_max = out_max;
     pid_reset(p);
@@ -22,8 +24,19 @@ void pid_set_gains(pid_t *p, float kp, float ki, float kd)
      * cycle avec le nouveau ki. */
 }
 
+void pid_set_ff_offset(pid_t *p, float off)
+{
+    p->ff_offset = off;
+}
+
+void pid_set_ref_alpha(pid_t *p, float alpha)
+{
+    p->ref_alpha = alpha;
+}
+
 void pid_reset(pid_t *p)
 {
+    p->ref       = 0.0f;
     p->integ     = 0.0f;
     p->prev_meas = 0.0f;
     p->primed    = false;
@@ -47,10 +60,27 @@ float pid_update_clamped(pid_t *p, float setpoint, float measurement,
         return p->last_out;
     }
 
-    float err = setpoint - measurement;
+    /* Consigne vue par la boucle : la reponse attendue du moteur a la
+     * consigne, pas la consigne elle-meme. Pendant un changement de consigne
+     * c'est l'anticipation qui accelere ; le PI ne voit que l'ecart au
+     * modele et n'accumule plus d'integrale pendant la montee (sinon elle
+     * se paie en depassement). Initialisee sur la mesure au premier cycle. */
+    float ref = setpoint;
+    if (p->ref_alpha > 0.0f && p->ref_alpha < 1.0f) {
+        if (!p->primed) p->ref = measurement;
+        p->ref += p->ref_alpha * (setpoint - p->ref);
+        ref = p->ref;
+    }
+    float err = ref - measurement;
 
     float p_term = p->kp * err;
+    /* Anticipation : pente (kff) plus frottement sec. Le moteur au sol ne
+     * part qu'au-dela d'une zone morte de rapport cyclique ; sans le terme
+     * constant, c'est l'integrale qui doit la combler, lentement si ki est
+     * bas, avec depassement s'il est haut. */
     float ff     = p->kff * setpoint;
+    if (setpoint > 0.0f)      ff += p->ff_offset;
+    else if (setpoint < 0.0f) ff -= p->ff_offset;
 
     /* Derive sur la mesure : d(err)/dt = -d(meas)/dt a consigne constante,
      * sans le pic parasite lors d'un echelon de consigne. */

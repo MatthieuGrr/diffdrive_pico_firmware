@@ -184,26 +184,42 @@
 /*
  * Erreur en ticks/s, sortie en unites de rapport cyclique (+/- DUTY_MAX).
  *
- * PROVISOIRES depuis le passage aux motoreducteurs 36-555 et au MDD10A.
- * Les gains v1 (kp 0.1749, ki 0.8074, kff 0.266) avaient ete mesures sur
- * les GA25-370 a 1496 counts/tour. Les 555 donnent environ deux fois plus
- * de ticks/s a vitesse egale : gain de la machine environ double, donc
- * gains v1 divises par deux comme point de depart prudent.
- * A REMESURER au sol avec tools/tune_pid.py.
+ * Regles au sol le 28/11/2026 (carrelage, robot a son poids, 19 V), sur
+ * echelons de 500, 1500 et 3000 ticks/s dans les deux sens.
+ *
+ * STRUCTURE : correcteur a deux degres de liberte.
+ *   duty = KFF * consigne + signe(consigne) * FF_OFFSET     (anticipation)
+ *        + PI(reference - mesure)                            (correction)
+ *   reference = consigne filtree au premier ordre, constante PID_REF_TAU_S.
+ * L'anticipation agit sur la consigne BRUTE : la consigne n'est jamais
+ * ralentie, une rampe imposee par l'hote passe telle quelle. Le PI ne voit
+ * que l'ecart a la reponse attendue du moteur. Sans ce filtre, toute
+ * integrale accumulee pendant la montee se payait en depassement : 10 a
+ * 25 % mesures avec la seule anticipation et des gains de 0,05 a 0,5.
+ *
+ * MODELE IDENTIFIE (tools/tune_pid.py, au sol) : gain 6,41 (G) et 6,53 (D)
+ * ticks/s par point de duty, constante de temps 41-47 ms, zone morte
+ * extrapolee 28-29 points (decollage a 40-60).
+ *  KFF       : 1 / gain moyen = 0,155.
+ *  FF_OFFSET : 25, un peu sous la zone morte de roulage.
+ *  REF_TAU   : 60 ms, la reponse mesuree de la chaine moteur + filtre de
+ *              vitesse (montee 10-90 % de 0,10 a 0,14 s en anticipation seule).
+ *  KP / KI   : 0,3 / 2,0. Mesure : depassement <= 3,3 % et etablissement a
+ *              5 % en <= 0,20 s a 1500 et 3000 ticks/s, erreur statique
+ *              < 0,5 %. A 0,4 / 3,0 c'est encore propre ; a 0,6 / 4,5 la
+ *              boucle ondule (15 % a 500 ticks/s). Marge de gain ~2.
+ *  A 500 ticks/s, la quantification de la mesure (50 ticks/s, soit 10 %)
+ *  domine : depassement et ondulation y valent un pas de quantification.
  */
-#define PID_KP_DEFAULT          0.087f
-#define PID_KI_DEFAULT          0.40f
+#define PID_KP_DEFAULT          0.30f
+#define PID_KI_DEFAULT          2.0f
 #define PID_KD_DEFAULT          0.0f
 
-/*
- * Terme d'anticipation : duty = KFF * consigne + PID.
- * Hors protocole (la commande 'k' ne regle que kp/ki/kd), donc constante de
- * compilation. 0.0 = desactive, le PID travaille seul.
- * DESACTIVE tant que la pleine echelle des nouveaux moteurs n'est pas
- * mesuree : relever les ticks/s a duty 1000 avec t 3, puis
- * KFF = 1000 / ces ticks/s, legerement arrondi par defaut.
- */
-#define PID_KFF                 0.0f
+/* Anticipation (voir ci-dessus). Hors protocole : la commande 'k' ne regle
+ * que kp/ki/kd. */
+#define PID_KFF                 0.155f
+#define PID_FF_OFFSET           25.0f
+#define PID_REF_TAU_S           0.06f
 
 /* ------------------------------------------------------------------------ */
 /* Securite                                                                  */
