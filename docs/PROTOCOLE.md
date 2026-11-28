@@ -242,10 +242,10 @@ main tant que la batterie est branchée.
 | Constante | Valeur | Remarque |
 |---|---|---|
 | Counts par tour de roue (`N`) | **3254** | mesuré au banc (10 tours : 32511 / 32558) ; théorique 64 × 50,9 ≈ 3258 |
-| Diamètre de roue (`D`) | **0,0991 m** | effectif au sol, carrelage, le 28/11 : 4469 ticks pour 0,428 m mesurés au lidar (avant et arrière), soit 9,57·10⁻⁵ m/tick ; nominal 0,100 m |
-| Entraxe (`L`) | **0,314 m** | distance entre les points de contact des deux roues. Mesuré au mètre (0,314) et en rotation sur place au lidar, le 28/11 : 0,314 à 0,315 m à 400, 800 et 1600 ticks/s, dans les deux sens |
+| Diamètre de roue (`D`) | **0,0990 m** | effectif au sol (carrelage), le 28/11 : 1 m aller-retour mesuré au lidar, 9,556·10⁻⁵ m/tick (0,9603 m pour 10 056 ticks, 0,9628 m pour 10 069). Roues gauche et droite égales à mieux que 0,1 % (dérive de cap en ligne droite conforme aux compteurs). Nominal 0,100 m |
+| Entraxe (`L`) | **0,3143 m** | entraxe cinématique, le 28/11 : 2 tours sur place dans chaque sens au lidar (713,9° et 714,1°), 0,3143 ± 0,0005 m, identique à 400, 800 et 1600 ticks/s ; pivots sur une roue : 0,314 à 0,316 m. Au mètre : 0,314 m |
 | Vitesse maximale | **≈ 6500 ticks/s** | roues en l'air, duty 1000, batterie à 19,6 V : ≈ 2 tr/s, ≈ 0,63 m/s ; moins au sol |
-| Orientation de l'IMU | **z vers le bas** | à plat, `az` ≈ −986 mg ; `gz` est donc de signe opposé à ω (positif à gauche). Échelle de `gz` : +3 % par rapport au lidar (131,6° lus pour 127,7° réels), le 28/11. Axes x/y non vérifiés |
+| Orientation de l'IMU | **z vers le bas** | à plat, `az` ≈ −9,86 m/s² ; `gz` est donc de signe opposé à ω (positif à gauche) : ω [°/s] = −gz / 16 / 1,030. Facteur 1,030 mesuré le 28/11 sur 2 tours au lidar (écart résiduel < 0,1 %). Axes x/y non vérifiés |
 
 Conversions :
 
