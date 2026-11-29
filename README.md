@@ -213,6 +213,12 @@ moteurs** : elles n'éteignent pas l'ordinateur de bord. En particulier, sous
 15 V l'ordinateur continue de vider la batterie ; la protection contre la
 décharge profonde revient au BMS de la batterie ou au convertisseur.
 
+**L'hôte doit surveiller la tension batterie** (`vbat_mv`) pour prévenir
+l'opérateur puis s'éteindre proprement avant la coupure : alerte vers 16 V,
+extinction vers 15,3 V, sur une tension filtrée. Sinon, décharge profonde et
+coupure brutale de l'ordinateur. Détail dans
+[`docs/PROTOCOLE.md`](docs/PROTOCOLE.md) §7.
+
 ## Modes de test intégrés
 
 Envoyés par la commande `t` sur USB, **sortie lisible sur UART0**. Ils

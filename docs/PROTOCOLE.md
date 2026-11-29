@@ -226,6 +226,31 @@ Conduite recommandée côté pilote : afficher le défaut à l'opérateur, ne
 **pas** envoyer `s` automatiquement en boucle (une roue bloquée se remettrait
 à forcer), et n'acquitter qu'après action humaine.
 
+### Surveillance de la batterie : à la charge de l'hôte
+
+Les sécurités du Pico ne freinent que les moteurs. **Elles n'éteignent pas
+l'ordinateur de bord**, qui tire sur la même batterie. Le shunt mesure le
+courant total (`ibat_ma`), ordinateur compris.
+
+Conséquences :
+- sous 15 V, le robot s'immobilise, mais l'ordinateur continue de vider la
+  batterie : décharge profonde (cellules Li-ion abîmées), puis **coupure
+  brutale** de l'ordinateur quand le BMS de la batterie ou le convertisseur
+  décroche (système de fichiers corrompu, travail perdu) ;
+- le Pico ne prévient pas avant de couper.
+
+L'hôte **doit** donc surveiller `vbat_mv` et anticiper :
+- filtrer la tension (moyenne sur quelques secondes) : elle s'effondre de
+  quelques centaines de mV pendant les accélérations ;
+- prévenir l'opérateur vers **16,0 V** (≈ 3,2 V par élément) : plus de
+  marge, rentrer ;
+- arrêter la mission et **s'éteindre proprement** vers **15,3 V**, avant
+  que le Pico ne verrouille la sous-tension à 15,0 V ;
+- au repos, 5S Li-ion : ≈ 21 V pleine, ≈ 18 V à mi-charge.
+
+Ces seuils sont des valeurs de départ : à ajuster selon la batterie et la
+consommation réelle de l'ordinateur de bord.
+
 L'arrêt d'urgence coupe **lui-même** la puissance des moteurs : le Pico ne
 fait que le surveiller par un contact auxiliaire, pour que l'hôte sache
 pourquoi le robot ne bouge plus. Relâcher le bouton ne suffit pas à repartir :
@@ -270,6 +295,8 @@ v_l    = v − ω·L/2 ;  v_r = v + ω·L/2
    - lire toutes les lignes disponibles, vérifier le checksum, garder la
      dernière trame `S` ;
    - surveiller `flags` (§6) et réagir aux défauts ;
+   - surveiller `vbat_mv` : alerte puis extinction propre avant la coupure
+     de sous-tension (§7, surveillance de la batterie) ;
    - envoyer la consigne `v <l> <r>` **toutes les 50 ms au plus**.
 5. À la sortie (y compris sur erreur ou Ctrl-C) : envoyer `s`.
 
