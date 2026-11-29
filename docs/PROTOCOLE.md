@@ -204,8 +204,8 @@ Le champ dépasse 255 : le lire comme un entier 32 bits, pas comme un octet.
 | Défaut | Déclenchement |
 |---|---|
 | Perte du lien | aucune commande valide depuis 300 ms |
-| Surintensité instantanée | courant ≥ 7,5 A : coupure matérielle en quelques millisecondes |
-| Surintensité soutenue | courant > 5 A pendant 1 s (roue bloquée, robot coincé) |
+| Surintensité instantanée | courant ≥ 8 A : coupure matérielle en quelques millisecondes |
+| Surintensité soutenue | courant > 6,5 A pendant 1 s (roue bloquée, robot coincé) |
 | Sous-tension | tension < 15,0 V pendant 2 s |
 | Arrêt d'urgence | bouton enfoncé pendant 40 ms (ou fil du contact coupé) |
 
@@ -216,7 +216,7 @@ Lorsqu'un défaut **verrouillé** survient (`OVERCURRENT`, `UNDERVOLTAGE`, `ESTO
 3. les commandes `v` et `o` sont acceptées (elles entretiennent le chien de
    garde) mais **n'ont aucun effet** ;
 4. le défaut ne s'efface que par une commande **`s`**, et seulement si sa
-   cause a disparu : courant revenu sous 5 A, tension remontée au-dessus
+   cause a disparu : courant revenu sous 6,5 A, tension remontée au-dessus
    de **16,0 V** (recharger ou changer la batterie), ou bouton d'arrêt
    d'urgence relâché depuis au moins 200 ms. Sinon `s` est sans effet
    et le drapeau reste levé ;

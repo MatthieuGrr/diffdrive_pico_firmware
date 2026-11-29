@@ -18,7 +18,7 @@
 /* Identite                                                                  */
 /* ------------------------------------------------------------------------ */
 #define FW_NAME                 "diffdrive_pico_firmware"
-#define FW_VERSION              "2.2.0"
+#define FW_VERSION              "2.2.1"
 /* Version du protocole serie. Incrementee a chaque changement incompatible
  * des commandes ou de la trame S ; renvoyee par la commande 'i'.           */
 #define PROTO_VERSION           2
@@ -283,10 +283,18 @@
  *    OC_SUSTAINED_MS. Attrape un blocage de roue sans couper sur les pics
  *    de demarrage.
  *
- * Valeurs de depart, A AJUSTER apres mesure du courant reel en roulage.
+ * Le shunt est sur le + batterie : il mesure TOUT, moteurs ET convertisseur
+ * de l'ordinateur de bord. Releves le 29/11 pour l'AGX Orin (jusqu'a ~70 W
+ * avec ses peripheriques, soit ~4,3 A a 18 V et ~5,2 A a 15 V, plus les
+ * moteurs : ~0,5 A en roulage, ~2,6 A en pointe au demarrage). Mesure avec
+ * un Pi 5 : 0,36 A au repos, 0,86 A en roulage, 3 A en pointe.
+ *  OC_TRIP_MA      : 8000, au plus pres de la pleine echelle (8190 mA).
+ *  OC_SUSTAINED_MA : 6500, au-dessus de la charge permanente AGX + moteurs
+ *    en fin de batterie, encore sous une roue bloquee (> 7 A).
+ * Pour plus de marge : shunt de 5 mOhm (INA226_SHUNT_UOHM 5000, +/-16 A).
  */
-#define OC_TRIP_MA              7500
-#define OC_SUSTAINED_MA         5000
+#define OC_TRIP_MA              8000
+#define OC_SUSTAINED_MA         6500
 #define OC_SUSTAINED_MS         1000u
 
 /*

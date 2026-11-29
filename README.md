@@ -196,16 +196,22 @@ def verifier(ligne: str) -> bool:
 
 | Défaut | Déclenchement | Effacement |
 |---|---|---|
-| Surintensité instantanée | une mesure de l'INA226 ≥ `OC_TRIP_MA` (7,5 A) : ALERT, freinage sous interruption | `s`, une fois ALERT relâchée |
-| Surintensité soutenue | ≥ `OC_SUSTAINED_MA` (5 A) pendant `OC_SUSTAINED_MS` (1 s) | `s`, courant revenu sous 5 A |
+| Surintensité instantanée | une mesure de l'INA226 ≥ `OC_TRIP_MA` (8 A) : ALERT, freinage sous interruption | `s`, une fois ALERT relâchée |
+| Surintensité soutenue | ≥ `OC_SUSTAINED_MA` (6,5 A) pendant `OC_SUSTAINED_MS` (1 s) | `s`, courant revenu sous 6,5 A |
 | Sous-tension | < `UV_TRIP_MV` (15 V) pendant `UV_DEBOUNCE_MS` (2 s) | `s`, tension ≥ `UV_CLEAR_MV` (16 V) |
 | Arrêt d'urgence | GP21 à 1 pendant `ESTOP_TRIP_MS` (40 ms) | `s`, bouton relâché depuis `ESTOP_RELEASE_MS` (200 ms) |
 
 Les défauts sont **verrouillés** : moteurs freinés, consignes `v`/`o` acceptées
 mais sans effet, jusqu'à un `s` explicite *et* la disparition de la cause.
 Sous 5 V, la batterie est considérée débranchée (robot au banc sur USB seul) :
-drapeau `NO_BATTERY`, pas de défaut. Seuils de départ, à ajuster après mesure
-du courant réel en roulage.
+drapeau `NO_BATTERY`, pas de défaut.
+
+Le shunt est sur le + batterie : les seuils de surintensité portent sur le
+courant **total**, ordinateur de bord compris (prévus pour une AGX Orin à
+pleine puissance, voir `config.h`). Les coupures ne font que **freiner les
+moteurs** : elles n'éteignent pas l'ordinateur de bord. En particulier, sous
+15 V l'ordinateur continue de vider la batterie ; la protection contre la
+décharge profonde revient au BMS de la batterie ou au convertisseur.
 
 ## Modes de test intégrés
 
@@ -263,7 +269,7 @@ Tout se règle dans [`config.h`](include/config.h). Les entrées qui comptent :
 | `PID_REF_TAU_S` | 0.06 | modèle de référence : le PI corrige l'écart à la réponse attendue, pas à la consigne brute |
 | `ILIM_DUTY_DELTA` | 500 | limitation du courant d'appel (voir plus haut) |
 | `ESTOP_ENABLE` | 1 | surveillance de l'arrêt d'urgence ; 0 pour un banc sans bouton |
-| `OC_TRIP_MA` / `OC_SUSTAINED_MA` | 7500 / 5000 | surintensité instantanée (matérielle) / soutenue |
+| `OC_TRIP_MA` / `OC_SUSTAINED_MA` | 8000 / 6500 | surintensité instantanée (matérielle) / soutenue ; courant **total** batterie, ordinateur de bord compris |
 | `UV_TRIP_MV` / `UV_CLEAR_MV` | 15000 / 16000 | sous-tension et hystérésis, batterie 5S |
 | `INA_REQUIRED` | 0 | 1 = moteurs interdits si l'INA226 ne répond pas |
 | `LOG_UART_BAUD` | 115200 | monter à 460800 réduit la gigue de `t 4` |
